@@ -10,10 +10,10 @@ set(CMAKE_CXX_COMPILER "g++")
 file(GLOB_RECURSE SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 file(GLOB_RECURSE LIB CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/lib/*.dll")
 include_directories(
-    ${CMAKE_CURRENT_SOURCE_DIR}/ind
-    ${CMAKE_CURRENT_SOURCE_DIR}/ind/ALL-AI-Cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/ind/curl-8.22.0_1-win64-mingw
-    ${CMAKE_CURRENT_SOURCE_DIR}/ind/dotenv-cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ind/
+    ${CMAKE_CURRENT_SOURCE_DIR}/ind/curl-8.22.0_1-win64-mingw/
+    ${CMAKE_CURRENT_SOURCE_DIR}/ind/dotenv-cpp/
+    ${CMAKE_CURRENT_SOURCE_DIR}/ind/nlohmann/
     )
 ###################################################################################
     
