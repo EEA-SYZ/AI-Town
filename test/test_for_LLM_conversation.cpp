@@ -20,7 +20,7 @@ int main()
     if (llm.SingleChat("你是一个聊天助手", msg, rpl, &usg, 50)) {
         std::cout << "ASSISTANT: " << rpl << std::endl;
     } else {
-        std::cout << "FAIL: " << rpl << std::endl;
+        std::cerr << "[ERROR: " << rpl << "]" << std::endl;
     }
     std::cout << "USAGE: " << usg.total_tokens << std::endl;
     std::cout << "- Test for SingleChatStream" << std::endl;
@@ -50,7 +50,7 @@ int main()
     if (llm.ExtraTurnWithHistory(msg, rpl, &usg, 50)) {
         std::cout << "ASSISTANT: " << rpl << std::endl;
     } else {
-        std::cout << "FAIL: " << rpl << std::endl;
+        std::cerr << "[ERROR: " << rpl << "]" << std::endl;
     }
     std::cout << "USAGE: " << usg.total_tokens << std::endl;
     std::cout << "- Test for ExtraTurnWithHistoryStream" << std::endl;
