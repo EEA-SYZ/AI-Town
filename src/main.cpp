@@ -22,8 +22,9 @@ int main()
         history.push_back({{"role", "user"}, {"content", msg}});
         std::string rpl;
         llm::LLM::USAGE usg;
-        llm.ExtraTurnWithHistoryStream(history, [](const std::string &text){
+        llm.ExtraTurnWithHistoryStream(history, [&rpl](const std::string &text){
             std::cout << text;
+            rpl += text;
             return 0;
         }, [](const std::string &text){
             std::cerr << "[ERROR: " << text << "]";
