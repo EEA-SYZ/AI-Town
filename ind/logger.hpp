@@ -7,9 +7,10 @@ namespace logger {
 
 inline std::string GetTime()
 {
-    char time[80];
-    strftime(time, sizeof(time), "%Y-%m-%d %H:%M:%S", localtime(nullptr));
-    return std::string(time);
+    auto t = std::time(nullptr);
+    char buf[80];
+    std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", std::localtime(&t));
+    return buf;
 }
 inline void Log(const std::string &header, const std::string &msg, 
     const std::string &file, int line)
