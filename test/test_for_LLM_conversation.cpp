@@ -17,7 +17,7 @@ int main()
     std::cout << "USER: " + msg << std::endl;
     std::string rpl;
     llm::LLM::USAGE usg;
-    if (llm.SingleChat("你是一个聊天助手", msg, rpl, &usg, 50)) {
+    if (!llm.SingleChat("你是一个聊天助手", msg, rpl, &usg, 50)) {
         std::cout << "ASSISTANT: " << rpl << std::endl;
     } else {
         std::cerr << "[ERROR: " << rpl << "]" << std::endl;
@@ -25,7 +25,7 @@ int main()
     std::cout << "USAGE: " << usg.total_tokens << std::endl;
     std::cout << "- Test for SingleChatStream" << std::endl;
     std::cout << "USER: " + msg << std::endl;
-    std::cout << "ASSISTANT: " << std::endl;
+    std::cout << "ASSISTANT: ";
     llm.SingleChatStream("你是一个聊天助手", msg, [](const std::string &text){
         std::cout << text;
         return 0;
@@ -47,7 +47,7 @@ int main()
     std::cout << "HISTORY: " << msg << std::endl;
     std::string rpl;
     llm::LLM::USAGE usg;
-    if (llm.ExtraTurnWithHistory(msg, rpl, &usg, 50)) {
+    if (!llm.ExtraTurnWithHistory(msg, rpl, &usg, 50)) {
         std::cout << "ASSISTANT: " << rpl << std::endl;
     } else {
         std::cerr << "[ERROR: " << rpl << "]" << std::endl;
@@ -55,7 +55,7 @@ int main()
     std::cout << "USAGE: " << usg.total_tokens << std::endl;
     std::cout << "- Test for ExtraTurnWithHistoryStream" << std::endl;
     std::cout << "HISTORY: " << msg << std::endl;
-    std::cout << "ASSISTANT: " << std::endl;
+    std::cout << "ASSISTANT: ";
     llm.ExtraTurnWithHistoryStream(msg, [](const std::string &text){
         std::cout << text;
         return 0;
