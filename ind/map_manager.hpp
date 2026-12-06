@@ -52,54 +52,53 @@ public:
      * @brief 检查地图上是否存在物品
      * @param x 物品 x 坐标
      * @param y 物品 y 坐标
-     * @return bool 是否存在物品
-     * @note 要先检查位置是否在边界内
+     * @return bool 是否存在物品，如果位置不在边界内，返回 false
      */
     bool ExistItem(int x, int y);
     /**
      * @brief 获取地图上的物品
      * @param x 物品 x 坐标
      * @param y 物品 y 坐标
-     * @return Item& 物品引用
-     * @note 要先检查物品是否存在
+     * @return Item* 物品指针
+     * @note 如果位置不在边界内或不存在物品，返回 nullptr
      */
-    Item &GetItem(int x, int y);
+    Item *GetItem(int x, int y);
     /**
      * @brief 设置地图上的物品
      * @param x 物品 x 坐标
      * @param y 物品 y 坐标
      * @param item 物品指针
-     * @return void 
+     * @return bool 是否成功设置物品
+     * @note 成功为 false，失败为 true
      * @note 指针归地图管理器所有，地图管理器负责删除
-     * @note 要先检查位置是否在边界内
-     * @note 要先检查位置是否存在物品
      */
-    void SetItem(int x, int y, Item *item);
+    bool SetItem(int x, int y, Item *item);
     /**
      * @brief 删除地图上的物品
      * @param x 物品 x 坐标
      * @param y 物品 y 坐标
-     * @return void 
-     * @note 要先检查位置是否存在物品
+     * @return bool 是否成功删除物品
+     * @note 成功为 false，失败为 true
      */
-    void DeleteItem(int x, int y);
+    bool DeleteItem(int x, int y);
     /**
      * @brief 移动地图上的物品
      * @param x 物品 x 坐标
      * @param y 物品 y 坐标
      * @param tx 目标 x 坐标
      * @param ty 目标 y 坐标
-     * @return void 
-     * @note 要先检查位置是否存在物品
+     * @return bool 是否成功移动物品
+     * @note 成功为 false，失败为 true
      */
-    void MoveItem(int x, int y, int tx, int ty);
+    bool MoveItem(int x, int y, int tx, int ty);
     /**
      * @brief 查找地图上的物品
      * @param item 物品指针
-     * @return std::pair<int, int> 物品坐标
-     * @note 如果物品不存在，返回 {0, 0}，注意检查返回的坐标是否存在物品
+     * @return std::pair<int, int>* 物品坐标指针
+     * @note 如果物品不存在，返回 nullptr
+     * @note 不要保存返回的指针
      */
-    std::pair<int, int> FindItem(const Item *item);
+    std::pair<int, int> *FindItem(const Item *item);
 
     ~MapManager();
 private:
@@ -127,65 +126,6 @@ inline void twn::MapManager::Tick(void *param)
     }
 }
 
-inline bool twn::MapManager::ExistItem(int x, int y)
-{
-    if (!InBound(x, y)) {
-        std::cerr << "ExistItem: out of bound" << std::endl;
-        return false;
-    }
-    return items_.find(Map(x, y)) != items_.end();
-}
-
-inline twn::MapManager::Item &twn::MapManager::GetItem(int x, int y)
-{
-    if (!ExistItem(x, y)) {
-        std::cerr << "GetItem: item not found" << std::endl;
-        exit(-1);
-    }
-    return *items_[Map(x, y)];
-}
-
-inline void twn::MapManager::SetItem(int x, int y, Item *item) {
-    if (ExistItem(x, y)) {
-        std::cerr << "SetItem: item already exists" << std::endl;
-        exit(-1);
-    }
-    items_[Map(x, y)] = item;
-}
-
-inline void twn::MapManager::MoveItem(int x, int y, int tx, int ty)
-{
-    if (!ExistItem(x, y)) {
-        std::cerr << "MoveItem: item not found" << std::endl;
-        exit(-1);
-    }
-    if (ExistItem(tx, ty)) {
-        std::cerr << "MoveItem: item already exists" << std::endl;
-        exit(-1);
-    }
-    items_[Map(tx, ty)] = items_[Map(x, y)];
-    items_.erase(Map(x, y));
-}
-
-inline void twn::MapManager::DeleteItem(int x, int y) {
-    if (!ExistItem(x, y)) {
-        std::cerr << "DeleteItem: item not found" << std::endl;
-        exit(-1);
-    }
-    delete items_[Map(x, y)];
-    items_.erase(Map(x, y));
-}
-
-inline std::pair<int, int> twn::MapManager::FindItem(const Item *item)
-{
-    for (auto &each : items_) {
-        if (each.second == item) {
-            return RMap(each.first);
-        }
-    }
-    return {0, 0};
-}
-
 inline bool twn::MapManager::InBound(int x, int y) const {
     switch (bound_.type) {
     case twn::MapManager::MAP_BOUND::SQUARE:
@@ -194,6 +134,64 @@ inline bool twn::MapManager::InBound(int x, int y) const {
     case twn::MapManager::MAP_BOUND::CIRCLE:
         return x * x + y * y <= bound_.r * bound_.r;
     }
+}
+
+inline bool twn::MapManager::ExistItem(int x, int y)
+{
+    if (!InBound(x, y)) {
+        return false;
+    }
+    return items_.find(Map(x, y)) != items_.end();
+}
+
+inline twn::MapManager::Item *twn::MapManager::GetItem(int x, int y)
+{
+    if (!ExistItem(x, y)) {
+        return nullptr;
+    }
+    return items_[Map(x, y)];
+}
+
+inline bool twn::MapManager::SetItem(int x, int y, Item *item) {
+    if (ExistItem(x, y)) {
+        return true;
+    }
+    items_[Map(x, y)] = item;
+    return false;
+}
+
+inline bool twn::MapManager::MoveItem(int x, int y, int tx, int ty)
+{
+    if (!ExistItem(x, y)) {
+        return true;
+    }
+    if (ExistItem(tx, ty)) {
+        return true;
+    }
+    items_[Map(tx, ty)] = items_[Map(x, y)];
+    items_.erase(Map(x, y));
+    return false;
+}
+
+inline bool twn::MapManager::DeleteItem(int x, int y) {
+    if (!ExistItem(x, y)) {
+        return true;
+    }
+    delete items_[Map(x, y)];
+    items_.erase(Map(x, y));
+    return false;
+}
+
+inline std::pair<int, int> *twn::MapManager::FindItem(const Item *item)
+{
+    static std::pair<int, int> pos;
+    for (auto &each : items_) {
+        if (each.second == item) {
+            pos = RMap(each.first);
+            return &pos;
+        }
+    }
+    return nullptr;
 }
 
 inline twn::MapManager::MAP_T twn::MapManager::Map(int x, int y) const 

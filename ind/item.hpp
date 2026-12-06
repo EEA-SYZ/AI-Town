@@ -20,8 +20,8 @@ public:
     virtual void Tick(void *param);
 
     virtual std::string GetType() const = 0;
-    virtual std::string GetDes() const { return desc_; }
-    void SetDes(std::string desc) { desc_ = desc; }
+    virtual std::string GetDesc() const { return desc_; }
+    void SetDesc(std::string desc) { desc_ = desc; }
     std::string GetName() const { return name_; }
     void SetName(std::string name) { name_ = name; }
 
