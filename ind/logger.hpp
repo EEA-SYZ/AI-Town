@@ -16,6 +16,10 @@ inline void Log(const std::string &header, const std::string &msg,
     const std::string &file, int line)
 {
     std::ofstream log_file("./log/log.log", std::ios::app);
+    if (!log_file.is_open()) {
+        std::cerr << "failed to open log file" << std::endl;
+        return;
+    }
     log_file << header << ": " << msg << " [" << file << ":" << line << "] [" << GetTime() << "]" << std::endl;
     log_file.close();
 }
@@ -23,6 +27,10 @@ inline void Err(const std::string &header, const std::string &msg,
     const std::string &file, int line)
 {
     std::ofstream log_file("./log/err.log", std::ios::app);
+    if (!log_file.is_open()) {
+        std::cerr << "failed to open err file" << std::endl;
+        return;
+    }
     log_file << header << ": " << msg << " [" << file << ":" << line << "] [" << GetTime() << "]" << std::endl;
     log_file.close();
 }

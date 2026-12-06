@@ -121,7 +121,8 @@ inline twn::MapManager::~MapManager() {
 inline void twn::MapManager::Tick(void *param)
 {
     Item::Tick(param);
-    for (auto &item : items_) {
+    auto t_items = items_;
+    for (auto &item : t_items) {
         item.second->Tick(param);
     }
 }

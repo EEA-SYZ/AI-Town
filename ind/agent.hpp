@@ -118,9 +118,10 @@ inline std::string twn::Agent::ProcessConversation()
     std::string rpl;
     llm::LLM::USAGE usg;
     auto his_to_send = history_;
-    his_to_send.insert(his_to_send.begin(), {{"role", "system"}, 
+    his_to_send.insert(his_to_send.begin(), nlohmann::json{{"role", "system"}, 
         {"content", "你的名字是：" + GetName() + "\n关于你的描述是：" + Item::GetDesc()}});
-    his_to_send.insert(his_to_send.begin(), {{"role", "system"}, {"content", sys_prompt_}});
+    his_to_send.insert(his_to_send.begin(),  nlohmann::json{{"role", "system"}, {"content", sys_prompt_}});
+    logger::Log("ProcessConversation", his_to_send.dump(), __FILE__, __LINE__);
     llm_.ExtraTurnWithHistoryStream(his_to_send, [&rpl](std::string text) {
         rpl += text;
         return 0;
