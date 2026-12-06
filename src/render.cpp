@@ -50,11 +50,30 @@ char DirectionArrow(const std::string &dir)
     return '?';
 }
 
+// 取名字首字母；非 ASCII 名字（如中文）显示占位符，避免只输出半个 UTF-8 字符
+char NameInitial(const std::string &name)
+{
+    if (name.empty()) {
+        return '?';
+    }
+    const unsigned char first = static_cast<unsigned char>(name[0]);
+    if (first < 0x21 || first > 0x7e) {
+        return '?';
+    }
+    return static_cast<char>(std::toupper(first));
+}
+
 } // namespace
 
-twn::Renderer::Renderer(const MapManager &map, bool want_color)
+twn::Renderer::Renderer(MapManager &map, bool want_color)
     : map_(map), color_(want_color && StdoutIsTty())
 {
+#ifdef _WIN32
+    if (StdoutIsTty()) {
+        // Windows 控制台默认代码页不是 UTF-8，不改的话中文图例会乱码
+        SetConsoleOutputCP(CP_UTF8);
+    }
+#endif
     if (color_) {
         EnableVirtualTerminal();
     }
@@ -71,10 +90,8 @@ std::string twn::Renderer::Wrap(const char *ansi, const std::string &text) const
 std::string twn::Renderer::Paint(const Item &item) const
 {
     if (const auto *agent = dynamic_cast<const Agent *>(&item)) {
-        const std::string &name = agent->GetName();
-        const char letter = name.empty() ? '?' : (char)std::toupper((unsigned char)name[0]);
         std::string cell;
-        cell += letter;
+        cell += NameInitial(agent->GetName());
         cell += DirectionArrow(agent->GetDir());
         return Wrap("\033[96m", cell); // 亮青色
     }
@@ -95,8 +112,7 @@ std::string twn::Renderer::BuildHeader() const
     std::ostringstream out;
     out << "AI Town  " << width << "x" << height
         << "  x[" << bound.l << ".." << bound.r << "]"
-        << " y[" << bound.b << ".." << bound.t << "]"
-        << "  tick=" << map_.Now() << "\n";
+        << " y[" << bound.b << ".." << bound.t << "]\n";
     return out.str();
 }
 
@@ -114,7 +130,7 @@ std::string twn::Renderer::BuildGrid() const
     for (int y = bound.t; y >= bound.b; y--) {
         out << std::setw(4) << y << ' ';
         for (int x = bound.l; x <= bound.r; x++) {
-            const Item *item = map_.PeekItem(x, y);
+            Item *item = map_.GetItem(x, y);
             if (item == nullptr) {
                 out << "..";
             } else {
