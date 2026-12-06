@@ -4,6 +4,7 @@ build/
 __pycache__/
 bin/
 local/
+log/
 
 *.exe
 *.tmp

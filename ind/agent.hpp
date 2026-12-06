@@ -2,6 +2,7 @@
 #include <LLM_conversation.hpp>
 #include <item.hpp>
 #include <unordered_map>
+#include <logger.hpp>
 #include <utility>
 #include <random>
 #include <fstream>
@@ -48,7 +49,7 @@ inline void twn::Agent::Init(std::string url, std::string api_key, std::string m
     sys_prompt_ = "";
     std::ifstream prompt_file("./prompt/sys_prompt.txt");
     if (!prompt_file.is_open()) {
-        std::cerr << "Init: prompt file not found" << std::endl;
+        logger::Err("Init", "prompt file not found", __FILE__, __LINE__);
         exit(-1);
     }
     std::string str;
@@ -88,7 +89,7 @@ inline void twn::Agent::Observe(int &timer, const rt::PARAM &param)
         timer += (1 << (5 - att)) * 5000 + rand() % 1000 - 500;
     }
     if (!succ) {
-        std::cerr << "Observe: failed to observe" << std::endl;
+        logger::Err("Observe", "failed to observe", __FILE__, __LINE__);
         exit(-1);
     }
 }
@@ -97,7 +98,7 @@ inline void twn::Agent::ProcessHistory(const rt::PARAM &param)
 {
     auto t_pos = param.map_manager->FindItem(this);
     if (!t_pos) {
-        std::cerr << "ProcessHistory: failed to find item" << std::endl;
+        logger::Err("ProcessHistory", "failed to find item", __FILE__, __LINE__);
         exit(-1);
     }
     auto pos = *t_pos;
@@ -124,7 +125,7 @@ inline std::string twn::Agent::ProcessConversation()
         rpl += text;
         return 0;
     }, [](std::string text) {
-        std::cerr << "ProcessConversation: " << text << std::endl;
+        logger::Err("ProcessConversation", text, __FILE__, __LINE__);
         return 0;
     }, &usg);
     return rpl;
@@ -137,14 +138,13 @@ inline nlohmann::json twn::Agent::ObserveMap(const rt::PARAM &param, std::pair<i
         for (int j = -kObserveRadius_; j <= kObserveRadius_; j++) {
             if (i == 0 || j == 0) continue;
             auto [x, y] = pos;
-            auto t_item = param.map_manager->GetItem(x + i, y + j);
-            if (!t_item) continue;
-            auto item = *t_item;
+            auto item = param.map_manager->GetItem(x + i, y + j);
+            if (!item) continue;
             json.push_back({
                 {"pos", nlohmann::json::array({x + i, y + j})},
-                {"type", item.GetType()},
-                {"name", item.GetName()},
-                {"desc", item.GetDesc()}
+                {"type", item->GetType()},
+                {"name", item->GetName()},
+                {"desc", item->GetDesc()}
             });
         }
     }
@@ -171,7 +171,7 @@ inline bool twn::Agent::ExecuteOperation(const std::string &rpl, const rt::PARAM
         auto step = para.get<int>();
         auto t_pos = param.map_manager->FindItem(this);
         if (!t_pos) {
-            std::cerr << "ExecuteOperation: failed to find item" << std::endl;
+            logger::Err("ExecuteOperation", "failed to find item", __FILE__, __LINE__);
             exit(-1);
         }
         auto [x, y] = *t_pos;
