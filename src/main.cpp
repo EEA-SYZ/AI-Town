@@ -4,6 +4,7 @@
 #include <LLM_conversation.hpp>
 #include <map_manager.hpp>
 #include <agent.hpp>
+#include <render.hpp>
 #include <routines.hpp>
 
 int main()
@@ -22,8 +23,12 @@ int main()
     agent->AppendRoutine(twn::rt::Observe);
     map.SetItem(0, 0, agent);
 
+    twn::Renderer renderer(map);
+    renderer.Draw();
+
     while (1) {
         map.Tick(&param);
+        renderer.Draw();
     }
 }
 
