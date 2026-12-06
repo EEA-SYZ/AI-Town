@@ -15,14 +15,14 @@ inline std::string GetTime()
 inline void Log(const std::string &header, const std::string &msg, 
     const std::string &file, int line)
 {
-    std::ofstream log_file("./log/log.txt", std::ios::app);
+    std::ofstream log_file("./log/log.log", std::ios::app);
     log_file << header << ": " << msg << " [" << file << ":" << line << "] [" << GetTime() << "]" << std::endl;
     log_file.close();
 }
 inline void Err(const std::string &header, const std::string &msg, 
     const std::string &file, int line)
 {
-    std::ofstream log_file("./log/err.txt", std::ios::app);
+    std::ofstream log_file("./log/err.log", std::ios::app);
     log_file << header << ": " << msg << " [" << file << ":" << line << "] [" << GetTime() << "]" << std::endl;
     log_file.close();
 }
