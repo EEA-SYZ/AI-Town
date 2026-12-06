@@ -7,7 +7,7 @@ namespace twn {
 
 namespace rt {
 
-void Observe(Item *item, int &timer, void *param)
+inline void Observe(Item *item, int &timer, void *param)
 {
     auto agent = (Agent *)item;
     agent->Observe(timer, *(PARAM *)param);

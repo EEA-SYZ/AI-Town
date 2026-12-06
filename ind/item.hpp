@@ -1,6 +1,10 @@
 #pragma once
 #include <utility>
 #include <chrono>
+#include <string>
+#include <vector>
+#include <iostream>
+#include <algorithm>
 
 namespace twn {
 
@@ -31,29 +35,29 @@ private:
 
 } // namespace twn
 
-void twn::Item::Tick(void *param) {
+inline void twn::Item::Tick(void *param) {
     auto get_now = [](){
         return std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch()
         ).count();
     };
-    static int start = get_now();
+    static auto start = get_now();
     for (int i = 0; i < routines_.size(); i++) {
         if (get_now() - start < timers_[i]) continue;
         routines_[i](this, timers_[i], param);
     }
 }
 
-void twn::Item::AppendRoutine(ROUTINE routine, int timer) {
+inline void twn::Item::AppendRoutine(ROUTINE routine, int timer) {
     routines_.push_back(routine);
     timers_.push_back(timer);
 }
 
-bool operator==(std::pair<twn::Item::ROUTINE, int> routine, twn::Item::ROUTINE other) {
+inline bool operator==(std::pair<twn::Item::ROUTINE, int> routine, twn::Item::ROUTINE other) {
     return routine.first == other;
 }
 
-void twn::Item::RemoveRoutine(ROUTINE routine) {
+inline void twn::Item::RemoveRoutine(ROUTINE routine) {
     routines_.erase(std::remove(routines_.begin(), routines_.end(), routine), routines_.end());
 }
 
