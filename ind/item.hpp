@@ -13,15 +13,15 @@ public:
     using ROUTINE = void (*)(Item *, int &, void *);
     Item() = default;
     Item(std::string name) : name_(name) {}
-    Item(std::string name, std::string des) : name_(name), des_(des) {}
+    Item(std::string name, std::string desc) : name_(name), desc_(desc) {}
 
     void AppendRoutine(ROUTINE routine, int timer = 0);
     void RemoveRoutine(ROUTINE routine);
     virtual void Tick(void *param);
 
     virtual std::string GetType() const = 0;
-    virtual std::string GetDes() const { return des_; }
-    void SetDes(std::string des) { des_ = des; }
+    virtual std::string GetDes() const { return desc_; }
+    void SetDes(std::string desc) { desc_ = desc; }
     std::string GetName() const { return name_; }
     void SetName(std::string name) { name_ = name; }
 
@@ -30,7 +30,7 @@ private:
     std::vector<ROUTINE> routines_;
     std::vector<int> timers_;
     std::string name_ = "NONE";
-    std::string des_ = "NONE";
+    std::string desc_ = "NONE";
 };
 
 } // namespace twn

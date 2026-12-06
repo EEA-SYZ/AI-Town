@@ -1,6 +1,7 @@
 #pragma once
 #include <item.hpp>
 #include <unordered_map>
+#include <vector>
 #include <iostream>
 
 namespace twn {
@@ -46,7 +47,7 @@ public:
      * @param y 位置 y 坐标
      * @return bool 是否在边界内
      */
-    bool InBound(int x, int y);
+    bool InBound(int x, int y) const;
     /**
      * @brief 检查地图上是否存在物品
      * @param x 物品 x 坐标
@@ -102,9 +103,9 @@ public:
 
     ~MapManager();
 private:
-    using MAP_T = long long;
-    MAP_T Map(int x, int y);
-    std::pair<int, int> RMap(MAP_T map);
+    using MAP_T = std::string;
+    MAP_T Map(int x, int y) const;
+    std::pair<int, int> RMap(MAP_T map) const;
     
     MAP_BOUND bound_{MAP_BOUND::SQUARE, -10, 10, -10, 10};
     std::unordered_map<MAP_T, Item *> items_;
@@ -112,7 +113,7 @@ private:
 
 } // namespace twn
 
-twn::MapManager::~MapManager() {
+inline twn::MapManager::~MapManager() {
     for (auto &item : items_) {
         delete item.second;
     }
@@ -135,7 +136,7 @@ inline bool twn::MapManager::ExistItem(int x, int y)
     return items_.find(Map(x, y)) != items_.end();
 }
 
-twn::MapManager::Item &twn::MapManager::GetItem(int x, int y)
+inline twn::MapManager::Item &twn::MapManager::GetItem(int x, int y)
 {
     if (!ExistItem(x, y)) {
         std::cerr << "GetItem: item not found" << std::endl;
@@ -144,7 +145,7 @@ twn::MapManager::Item &twn::MapManager::GetItem(int x, int y)
     return *items_[Map(x, y)];
 }
 
-void twn::MapManager::SetItem(int x, int y, Item *item) {
+inline void twn::MapManager::SetItem(int x, int y, Item *item) {
     if (ExistItem(x, y)) {
         std::cerr << "SetItem: item already exists" << std::endl;
         exit(-1);
@@ -166,7 +167,7 @@ inline void twn::MapManager::MoveItem(int x, int y, int tx, int ty)
     items_.erase(Map(x, y));
 }
 
-void twn::MapManager::DeleteItem(int x, int y) {
+inline void twn::MapManager::DeleteItem(int x, int y) {
     if (!ExistItem(x, y)) {
         std::cerr << "DeleteItem: item not found" << std::endl;
         exit(-1);
@@ -175,7 +176,7 @@ void twn::MapManager::DeleteItem(int x, int y) {
     items_.erase(Map(x, y));
 }
 
-std::pair<int, int> twn::MapManager::FindItem(const Item *item)
+inline std::pair<int, int> twn::MapManager::FindItem(const Item *item)
 {
     for (auto &each : items_) {
         if (each.second == item) {
@@ -185,7 +186,7 @@ std::pair<int, int> twn::MapManager::FindItem(const Item *item)
     return {0, 0};
 }
 
-bool twn::MapManager::InBound(int x, int y) {
+inline bool twn::MapManager::InBound(int x, int y) const {
     switch (bound_.type) {
     case twn::MapManager::MAP_BOUND::SQUARE:
     default:
@@ -195,12 +196,15 @@ bool twn::MapManager::InBound(int x, int y) {
     }
 }
 
-twn::MapManager::MAP_T twn::MapManager::Map(int x, int y) {
-    return ((MAP_T)INT_MAX + 1) * x + y;
+inline twn::MapManager::MAP_T twn::MapManager::Map(int x, int y) const 
+{
+    return std::to_string(x) + " " + std::to_string(y);
 }
 
-inline std::pair<int,int> twn::MapManager::RMap(MAP_T map)
+inline std::pair<int,int> twn::MapManager::RMap(MAP_T map) const
 {
-    return {map / ((MAP_T)INT_MAX + 1), map % ((MAP_T)INT_MAX + 1)};
+    int x, y;
+    std::stringstream(map) >> x >> y;
+    return {x, y};    
 }
 
