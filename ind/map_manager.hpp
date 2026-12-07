@@ -37,6 +37,8 @@ public:
      * @param bound 地图边界
      */
     MapManager(const MAP_BOUND &bound) : bound_(bound) {}
+    MapManager(int l, int r, int b, int t) : bound_(MAP_BOUND::TYPE::SQUARE, l, r, b, t) {}
+    MapManager(int r) : bound_(MAP_BOUND::TYPE::CIRCLE, r, r, r, r) {}
 
     void SetBound(const MAP_BOUND &bound) { bound_ = bound; }
     MAP_BOUND GetBound() const { return bound_; }
@@ -154,7 +156,7 @@ inline twn::MapManager::Item *twn::MapManager::GetItem(int x, int y)
 }
 
 inline bool twn::MapManager::SetItem(int x, int y, Item *item) {
-    if (ExistItem(x, y)) {
+    if (!InBound(x, y) || ExistItem(x, y)) {
         return true;
     }
     items_[Map(x, y)] = item;
@@ -166,7 +168,7 @@ inline bool twn::MapManager::MoveItem(int x, int y, int tx, int ty)
     if (!ExistItem(x, y)) {
         return true;
     }
-    if (ExistItem(tx, ty)) {
+    if (!InBound(tx, ty) || ExistItem(tx, ty)) {
         return true;
     }
     items_[Map(tx, ty)] = items_[Map(x, y)];

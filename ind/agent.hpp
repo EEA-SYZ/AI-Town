@@ -25,8 +25,8 @@ public:
 
     ~Agent() = default;
 private:
-    static constexpr int kObserveRadius_ = 3;
-    static constexpr int kHistoryCapacity_ = 10;
+    static constexpr int K_OBSERVE_RADIUS = 4;
+    static constexpr int K_HISTOTY_CAPACITY = 10;
     static std::string sys_prompt_;
     static llm::LLM llm_;
     static std::unordered_map<std::string, std::pair<int, int>> dir_map_;
@@ -108,7 +108,7 @@ inline void twn::Agent::ProcessHistory(const rt::PARAM &param)
         {"dir", dir_},
     };
     history_.push_back({{"role", "user"}, {"content", json.dump()}});
-    while (history_.size() > kHistoryCapacity_) {
+    while (history_.size() > K_HISTOTY_CAPACITY) {
         history_.erase(history_.begin());
     }
 }
@@ -121,23 +121,30 @@ inline std::string twn::Agent::ProcessConversation()
     his_to_send.insert(his_to_send.begin(), nlohmann::json{{"role", "system"}, 
         {"content", "你的名字是：" + GetName() + "\n关于你的描述是：" + Item::GetDesc()}});
     his_to_send.insert(his_to_send.begin(),  nlohmann::json{{"role", "system"}, {"content", sys_prompt_}});
-    logger::Log("ProcessConversation", his_to_send.dump(), __FILE__, __LINE__);
+    for (auto &item : his_to_send) {
+        logger::Log("ProcessConversation", item.dump(), __FILE__, __LINE__);
+    }
+    std::cout << GetName() << ": ";
     llm_.ExtraTurnWithHistoryStream(his_to_send, [&rpl](std::string text) {
+        std::cout << text;
         rpl += text;
         return 0;
     }, [](std::string text) {
         logger::Err("ProcessConversation", text, __FILE__, __LINE__);
         return 0;
     }, &usg);
+    std::cout << " [" << usg.total_tokens << " tokens used]" << std::endl;
+    logger::Log("ProcessConversation", "rpl: " + rpl, __FILE__, __LINE__);
+    logger::Log("ProcessConversation", "usg: " + std::to_string(usg.total_tokens) + "\n\n", __FILE__, __LINE__);
     return rpl;
 }
 
 inline nlohmann::json twn::Agent::ObserveMap(const rt::PARAM &param, std::pair<int, int> pos)
 {
     auto json = nlohmann::json::array();
-    for (int i = -kObserveRadius_; i <= kObserveRadius_; i++) {
-        for (int j = -kObserveRadius_; j <= kObserveRadius_; j++) {
-            if (i == 0 || j == 0) continue;
+    for (int i = -K_OBSERVE_RADIUS; i <= K_OBSERVE_RADIUS; i++) {
+        for (int j = -K_OBSERVE_RADIUS; j <= K_OBSERVE_RADIUS; j++) {
+            if (i == 0 && j == 0) continue;
             auto [x, y] = pos;
             auto item = param.map_manager->GetItem(x + i, y + j);
             if (!item) continue;
@@ -174,15 +181,15 @@ inline bool twn::Agent::ExecuteOperation(const std::string &rpl, const rt::PARAM
             return 1;
         }
         auto step = para.get<int>();
-        while (step--) {
+        while (step-- > 0) {
             auto t_pos = param.map_manager->FindItem(this);
             if (!t_pos) {
                 logger::Err("ExecuteOperation", "failed to find item", __FILE__, __LINE__);
                 exit(-1);
             }
             auto [x, y] = *t_pos;
-            auto [tx, ty] = dir_map_[dir_];
-            param.map_manager->MoveItem(x, y, tx, ty);
+            auto [dx, dy] = dir_map_[dir_];
+            param.map_manager->MoveItem(x, y, x + dx, y + dy);
         }
     } else if (beha == "turn") {
         auto pstr = para.get<std::string>();
