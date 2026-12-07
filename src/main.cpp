@@ -11,7 +11,7 @@
 
 int main()
 {
-    std::filesystem::current_path("C:\\Users\\33260\\Desktop\\AITown");
+    // std::filesystem::current_path("C:\\Users\\33260\\Desktop\\AITown");
 
     dotenv::init();
     std::string url = dotenv::getenv("URL");
