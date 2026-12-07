@@ -23,10 +23,10 @@ int main()
     twn::MapManager map(-5, 5, -5, 5);
     param.map_manager = &map;
     
-    auto agent = new twn::Agent("Alice", "暗恋Bob，喜欢追着别人说话");
+    auto agent = new twn::Agent("Alice", "喜欢Bob，喜欢追着别人说话");
     agent->AppendRoutine(twn::rt::Observe);
     map.SetItem(0, 0, agent);
-    agent = new twn::Agent("Bob", "对Alice无感，喜欢探索世界");
+    agent = new twn::Agent("Bob", "喜欢探索世界，喜欢拍照摄影");
     agent->AppendRoutine(twn::rt::Observe);
     map.SetItem(0, 2, agent);
 

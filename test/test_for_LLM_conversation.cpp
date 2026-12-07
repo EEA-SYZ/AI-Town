@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <dotenv.h>
+#include <logger.hpp>
 #include <LLM_conversation.hpp>
 
 int main()
@@ -20,7 +21,7 @@ int main()
     if (!llm.SingleChat("你是一个聊天助手", msg, rpl, &usg, 50)) {
         std::cout << "ASSISTANT: " << rpl << std::endl;
     } else {
-        std::cerr << "[ERROR: " << rpl << "]" << std::endl;
+        logger::Err("SingleChat", rpl, __FILE__, __LINE__);
     }
     std::cout << "USAGE: " << usg.total_tokens << std::endl;
     std::cout << "- Test for SingleChatStream" << std::endl;
@@ -30,7 +31,7 @@ int main()
         std::cout << text;
         return 0;
     }, [](const std::string &text){
-        std::cerr << "[ERROR: " << text << "]";
+        logger::Err("SingleChatStream", text, __FILE__, __LINE__);
         return 0;
     }, &usg);
     std::cout << std::endl;
@@ -50,7 +51,7 @@ int main()
     if (!llm.ExtraTurnWithHistory(msg, rpl, &usg, 50)) {
         std::cout << "ASSISTANT: " << rpl << std::endl;
     } else {
-        std::cerr << "[ERROR: " << rpl << "]" << std::endl;
+        logger::Err("ExtraTurnWithHistory", rpl, __FILE__, __LINE__);
     }
     std::cout << "USAGE: " << usg.total_tokens << std::endl;
     std::cout << "- Test for ExtraTurnWithHistoryStream" << std::endl;
@@ -60,7 +61,7 @@ int main()
         std::cout << text;
         return 0;
     }, [](const std::string &text){
-        std::cerr << "[ERROR: " << text << "]";
+        logger::Err("ExtraTurnWithHistoryStream", text, __FILE__, __LINE__);
         return 0;
     });
     std::cout << std::endl;

@@ -25,14 +25,19 @@ public:
 
     ~Agent() = default;
 private:
-    static constexpr int K_OBSERVE_RADIUS = 4;
-    static constexpr int K_HISTOTY_CAPACITY = 10;
+    static constexpr int OBSERVE_RADIUS = 4;
+    static constexpr int HISTOTY_CAPACITY = 15;
+    static constexpr int HISTOTY_SHRINK = 10;
     static std::string sys_prompt_;
+    static std::string summary_prompt_;
     static llm::LLM llm_;
     static std::unordered_map<std::string, std::pair<int, int>> dir_map_;
     std::string dir_ = "+x";
     nlohmann::json history_ = nlohmann::json::array();
+    std::string memory_ = "没有更早的对话历史";
 
+    void UpdateMemory(const nlohmann::json &his);
+    void InsertSysPrompt(nlohmann::json &his);
     void ProcessHistory(const rt::PARAM &param);
     std::string ProcessConversation();
     nlohmann::json ObserveMap(const rt::PARAM &param, std::pair<int, int> pos);
@@ -42,12 +47,15 @@ private:
 } // namespace twn
 
 inline std::string twn::Agent::sys_prompt_;
+inline std::string twn::Agent::summary_prompt_;
 inline llm::LLM twn::Agent::llm_;
 inline std::unordered_map<std::string, std::pair<int, int>> twn::Agent::dir_map_;
 
 inline void twn::Agent::Init(std::string url, std::string api_key, std::string model) {
+    std::ifstream prompt_file;
+
     sys_prompt_ = "";
-    std::ifstream prompt_file("./prompt/sys_prompt.txt");
+    prompt_file.open("./prompt/sys_prompt.txt");
     if (!prompt_file.is_open()) {
         logger::Err("Init", "prompt file not found", __FILE__, __LINE__);
         exit(-1);
@@ -57,6 +65,18 @@ inline void twn::Agent::Init(std::string url, std::string api_key, std::string m
         sys_prompt_ += str;
     }
     prompt_file.close();
+
+    summary_prompt_ = "";
+    prompt_file.open("./prompt/summary_prompt.txt");
+    if (!prompt_file.is_open()) {
+        logger::Err("Init", "prompt file not found", __FILE__, __LINE__);
+        exit(-1);
+    }
+    while (prompt_file >> str) {
+        summary_prompt_ += str;
+    }
+    prompt_file.close();
+
     llm_ = llm::LLM(url, api_key, model);
     dir_map_ = {
         {"+x", {1, 0}},
@@ -94,6 +114,31 @@ inline void twn::Agent::Observe(int &timer, const rt::PARAM &param)
     }
 }
 
+inline void twn::Agent::UpdateMemory(const nlohmann::json &his)
+{
+    auto his_to_send = nlohmann::json::array();
+    his_to_send.push_back({{"role", "system"}, {"content", summary_prompt_}});
+    his_to_send.push_back({{"role", "user"}, {"content", his.dump()}});
+    llm::LLM::USAGE usg;
+    if (llm_.ExtraTurnWithHistory(his_to_send, memory_, &usg, 500)) {
+        logger::Err("UpdateMemory", memory_, __FILE__, __LINE__);
+        exit(-1);
+    }
+    logger::Log("UpdateMemory", his_to_send.dump(), __FILE__, __LINE__);
+    logger::Log("UpdateMemory", GetName() + "'s memory is updated to " + memory_ + 
+        "\nusg: " + std::to_string(usg.total_tokens), __FILE__, __LINE__);
+    logger::Log();
+}
+
+inline void twn::Agent::InsertSysPrompt(nlohmann::json &his)
+{
+    his.insert(his.begin(), nlohmann::json{{"role", "system"}, 
+        {"content", "你早期记忆的总结：" + memory_}});
+    his.insert(his.begin(), nlohmann::json{{"role", "system"}, 
+        {"content", "你的名字是：" + GetName() + "\n关于你的描述是：" + Item::GetDesc()}});
+    his.insert(his.begin(),  nlohmann::json{{"role", "system"}, {"content", sys_prompt_}});
+}
+
 inline void twn::Agent::ProcessHistory(const rt::PARAM &param)
 {
     auto t_pos = param.map_manager->FindItem(this);
@@ -108,8 +153,14 @@ inline void twn::Agent::ProcessHistory(const rt::PARAM &param)
         {"dir", dir_},
     };
     history_.push_back({{"role", "user"}, {"content", json.dump()}});
-    while (history_.size() > K_HISTOTY_CAPACITY) {
-        history_.erase(history_.begin());
+    if (history_.size() > HISTOTY_CAPACITY) {
+        auto his_to_shrink = nlohmann::json::array();
+        for (int i = 0; i < HISTOTY_SHRINK; i++) {
+            his_to_shrink.push_back(history_.front());
+            history_.erase(history_.begin());
+        }
+        InsertSysPrompt(his_to_shrink);
+        UpdateMemory(his_to_shrink);
     }
 }
 
@@ -118,9 +169,7 @@ inline std::string twn::Agent::ProcessConversation()
     std::string rpl;
     llm::LLM::USAGE usg;
     auto his_to_send = history_;
-    his_to_send.insert(his_to_send.begin(), nlohmann::json{{"role", "system"}, 
-        {"content", "你的名字是：" + GetName() + "\n关于你的描述是：" + Item::GetDesc()}});
-    his_to_send.insert(his_to_send.begin(),  nlohmann::json{{"role", "system"}, {"content", sys_prompt_}});
+    InsertSysPrompt(his_to_send);
     for (auto &item : his_to_send) {
         logger::Log("ProcessConversation", item.dump(), __FILE__, __LINE__);
     }
@@ -135,16 +184,18 @@ inline std::string twn::Agent::ProcessConversation()
     }, &usg);
     std::cout << " [" << usg.total_tokens << " tokens used]" << std::endl;
     logger::Log("ProcessConversation", "rpl: " + rpl, __FILE__, __LINE__);
-    logger::Log("ProcessConversation", "usg: " + std::to_string(usg.total_tokens) + "\n\n", __FILE__, __LINE__);
+    logger::Log("ProcessConversation", "usg: " + std::to_string(usg.total_tokens), __FILE__, __LINE__);
+    logger::Log();
     return rpl;
 }
 
 inline nlohmann::json twn::Agent::ObserveMap(const rt::PARAM &param, std::pair<int, int> pos)
 {
     auto json = nlohmann::json::array();
-    for (int i = -K_OBSERVE_RADIUS; i <= K_OBSERVE_RADIUS; i++) {
-        for (int j = -K_OBSERVE_RADIUS; j <= K_OBSERVE_RADIUS; j++) {
+    for (int i = -OBSERVE_RADIUS; i <= OBSERVE_RADIUS; i++) {
+        for (int j = -OBSERVE_RADIUS; j <= OBSERVE_RADIUS; j++) {
             if (i == 0 && j == 0) continue;
+            if (i * i + j * j > OBSERVE_RADIUS * OBSERVE_RADIUS) continue;
             auto [x, y] = pos;
             auto item = param.map_manager->GetItem(x + i, y + j);
             if (!item) continue;
@@ -181,6 +232,7 @@ inline bool twn::Agent::ExecuteOperation(const std::string &rpl, const rt::PARAM
             return 1;
         }
         auto step = para.get<int>();
+        step = std::min(step, 5);
         while (step-- > 0) {
             auto t_pos = param.map_manager->FindItem(this);
             if (!t_pos) {

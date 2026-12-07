@@ -108,10 +108,6 @@ inline void twn::Item::AppendRoutine(ROUTINE routine, int timer) {
     timers_.push_back(timer);
 }
 
-inline bool operator==(std::pair<twn::Item::ROUTINE, int> routine, twn::Item::ROUTINE other) {
-    return routine.first == other;
-}
-
 inline void twn::Item::RemoveRoutine(ROUTINE routine) {
     for (int i = 0; i < routines_.size(); i++) {
         if (routines_[i] == routine) {
