@@ -141,11 +141,15 @@ inline nlohmann::json twn::Agent::ObserveMap(const rt::PARAM &param, std::pair<i
             auto [x, y] = pos;
             auto item = param.map_manager->GetItem(x + i, y + j);
             if (!item) continue;
+            auto desc = item->GetDesc();
+            for (auto &signal : item->QuerySignal(GetId())) {
+                desc += "\n" + signal;
+            }
             json.push_back({
                 {"pos", nlohmann::json::array({x + i, y + j})},
                 {"type", item->GetType()},
                 {"name", item->GetName()},
-                {"desc", item->GetDesc()}
+                {"desc", desc}
             });
         }
     }
@@ -164,22 +168,22 @@ inline bool twn::Agent::ExecuteOperation(const std::string &rpl, const rt::PARAM
         ;
     } else if (beha == "speak") {
         auto pstr = para.get<std::string>();
-        ;
+        EmitSignal("说着：“" + pstr + "”");
     } else if (beha == "walk") {
         if (!para.is_number_integer()) {
             return 1;
         }
         auto step = para.get<int>();
-        auto t_pos = param.map_manager->FindItem(this);
-        if (!t_pos) {
-            logger::Err("ExecuteOperation", "failed to find item", __FILE__, __LINE__);
-            exit(-1);
+        while (step--) {
+            auto t_pos = param.map_manager->FindItem(this);
+            if (!t_pos) {
+                logger::Err("ExecuteOperation", "failed to find item", __FILE__, __LINE__);
+                exit(-1);
+            }
+            auto [x, y] = *t_pos;
+            auto [tx, ty] = dir_map_[dir_];
+            param.map_manager->MoveItem(x, y, tx, ty);
         }
-        auto [x, y] = *t_pos;
-        auto [tx, ty] = dir_map_[dir_];
-        tx *= step;
-        ty *= step;
-        param.map_manager->MoveItem(x, y, tx, ty);
     } else if (beha == "turn") {
         auto pstr = para.get<std::string>();
         if (pstr[0] != '+' && pstr[0] != '-') {
@@ -191,7 +195,7 @@ inline bool twn::Agent::ExecuteOperation(const std::string &rpl, const rt::PARAM
         dir_ = pstr;
     } else if (beha == "murmur") {
         auto pstr = para.get<std::string>();
-        ;
+        EmitSignal("嘀咕着什么");
     } else {
         return 1;
     }
