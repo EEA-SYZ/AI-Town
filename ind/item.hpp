@@ -4,6 +4,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <json.hpp>
 #include <iostream>
 #include <algorithm>
 
@@ -19,8 +20,8 @@ public:
     void AppendRoutine(ROUTINE routine, int timer = 0);
     void RemoveRoutine(ROUTINE routine);
     virtual void Tick(void *param);
-    void EmitSignal(std::string text, int timer = 10000, int target = -1);
-    std::vector<std::string> QuerySignal(int id);
+    void EmitSignal(std::string text, int target = -1, int timer = 10000);
+    std::vector<std::string> QuerySignals(int id);
 
     virtual std::string GetType() const = 0;
     virtual std::string GetDesc() const { return desc_; }
@@ -28,6 +29,8 @@ public:
     std::string GetName() const { return name_; }
     void SetName(std::string name) { name_ = name; }
     int GetId() const { return id_; }
+    virtual nlohmann::json GetInteractList() const { return {}; }
+    virtual void Interacted(Item *from, int idx) {}
 
     ~Item() = default;
 private:
@@ -64,7 +67,7 @@ inline void twn::Item::Tick(void *param) {
     }
 }
 
-inline std::vector<std::string> twn::Item::QuerySignal(int id)
+inline std::vector<std::string> twn::Item::QuerySignals(int id)
 {
     std::vector<std::string> ret;
     for (auto &signal : signals_) {
@@ -98,7 +101,7 @@ inline long long twn::Item::GetNow()
     ).count();
 }
 
-inline void twn::Item::EmitSignal(std::string text, int timer, int target)
+inline void twn::Item::EmitSignal(std::string text, int target, int timer)
 {
     signals_.push_back({text, timer, target, GetNow(), s_id_next_++});
 }

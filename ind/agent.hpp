@@ -106,7 +106,7 @@ inline void twn::Agent::Observe(int &timer, const rt::PARAM &param)
             succ = true;
             break;
         }
-        timer += (1 << (5 - att)) * 5000 + rand() % 1000 - 500;
+        timer += (1 << (5 - att)) * 5000 + rand() % 1000 - 500; // TODO: 有问题
     }
     if (!succ) {
         logger::Err("Observe", "failed to observe", __FILE__, __LINE__);
@@ -124,6 +124,7 @@ inline void twn::Agent::UpdateMemory(const nlohmann::json &his)
         logger::Err("UpdateMemory", memory_, __FILE__, __LINE__);
         exit(-1);
     }
+    logger::Log();
     logger::Log("UpdateMemory", his_to_send.dump(), __FILE__, __LINE__);
     logger::Log("UpdateMemory", GetName() + "'s memory is updated to " + memory_ + 
         "\nusg: " + std::to_string(usg.total_tokens), __FILE__, __LINE__);
@@ -170,8 +171,9 @@ inline std::string twn::Agent::ProcessConversation()
     llm::LLM::USAGE usg;
     auto his_to_send = history_;
     InsertSysPrompt(his_to_send);
+    logger::Log();
     for (auto &item : his_to_send) {
-        logger::Log("ProcessConversation", item.dump(), __FILE__, __LINE__);
+        logger::Log("ProcessConversation", item["content"], __FILE__, __LINE__);
     }
     std::cout << GetName() << ": ";
     llm_.ExtraTurnWithHistoryStream(his_to_send, [&rpl](std::string text) {
@@ -200,14 +202,16 @@ inline nlohmann::json twn::Agent::ObserveMap(const rt::PARAM &param, std::pair<i
             auto item = param.map_manager->GetItem(x + i, y + j);
             if (!item) continue;
             auto desc = item->GetDesc();
-            for (auto &signal : item->QuerySignal(GetId())) {
+            for (auto &signal : item->QuerySignals(GetId())) {
                 desc += "\n" + signal;
             }
             json.push_back({
+                {"id", item->GetId()},
                 {"pos", nlohmann::json::array({x + i, y + j})},
                 {"type", item->GetType()},
                 {"name", item->GetName()},
-                {"desc", desc}
+                {"desc", desc},
+                {"interact_list", item->GetInteractList()}
             });
         }
     }
@@ -255,6 +259,16 @@ inline bool twn::Agent::ExecuteOperation(const std::string &rpl, const rt::PARAM
     } else if (beha == "murmur") {
         auto pstr = para.get<std::string>();
         EmitSignal("嘀咕着什么");
+    } else if (beha == "interact") {
+        auto _id = para["id"];
+        auto _idx = para["idx"];
+        if (_id.is_number_integer() && _idx.is_number_integer()) {
+            auto id = _id.get<int>();
+            auto idx = _idx.get<int>();
+            EmitSignal("interact " + std::to_string(idx), id);
+        } else {
+            return 1;
+        }
     } else {
         return 1;
     }

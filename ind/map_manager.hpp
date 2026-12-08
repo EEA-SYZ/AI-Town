@@ -38,7 +38,7 @@ public:
      */
     MapManager(const MAP_BOUND &bound) : bound_(bound) {}
     MapManager(int l, int r, int b, int t) : bound_(MAP_BOUND::TYPE::SQUARE, l, r, b, t) {}
-    MapManager(int r) : bound_(MAP_BOUND::TYPE::CIRCLE, r, r, r, r) {}
+    MapManager(int r) : bound_(MAP_BOUND::TYPE::CIRCLE, -r, r, -r, r) {}
 
     void SetBound(const MAP_BOUND &bound) { bound_ = bound; }
     MAP_BOUND GetBound() const { return bound_; }
@@ -101,6 +101,7 @@ public:
      * @note 不要保存返回的指针
      */
     std::pair<int, int> *FindItem(const Item *item);
+    std::vector<Item *> GetAgents();
 
     ~MapManager();
 private:
@@ -195,6 +196,17 @@ inline std::pair<int, int> *twn::MapManager::FindItem(const Item *item)
         }
     }
     return nullptr;
+}
+
+inline std::vector<twn::Item *> twn::MapManager::GetAgents()
+{
+    std::vector<Item *> agents;
+    for (auto &each : items_) {
+        if (each.second->GetType() == "Agent") {
+            agents.push_back(each.second);
+        }
+    }
+    return agents;
 }
 
 inline twn::MapManager::MAP_T twn::MapManager::Map(int x, int y) const 
