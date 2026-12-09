@@ -14,6 +14,8 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/ind/curl-8.22.0_1-win64-mingw/include/
     ${CMAKE_CURRENT_SOURCE_DIR}/ind/dotenv-cpp/
     ${CMAKE_CURRENT_SOURCE_DIR}/ind/nlohmann/
+    ${CMAKE_CURRENT_SOURCE_DIR}/ind/ggml/
+    ${CMAKE_CURRENT_SOURCE_DIR}/ind/llama/
     )
 ###################################################################################
     

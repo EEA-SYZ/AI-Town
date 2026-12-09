@@ -17,3 +17,11 @@ cmake --build build
 ./bin/main
 ```
 
+## llm 接入方法
+
+支持两种方法：
+
+- openai 格式的 api 调用
+- 基于 llama 的本地模型调用
+
+根据 `.env.example` 配置 `.env` 文件即可。
