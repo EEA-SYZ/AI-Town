@@ -15,10 +15,19 @@ int main()
     // std::filesystem::current_path("C:\\Users\\33260\\Desktop\\AITown");
 
     dotenv::init();
-    std::string url = dotenv::getenv("URL");
-    std::string api_key = dotenv::getenv("API_KEY");
-    std::string model = dotenv::getenv("MODEL");
-    twn::Agent::Init(url, api_key, model);
+    auto use_api = dotenv::getenv("USE_API");
+    if (use_api == "1") {
+        logger::Log("llm", "using api", __FILE__, __LINE__);
+        auto url = dotenv::getenv("URL");
+        auto api_key = dotenv::getenv("API_KEY");
+        auto model = dotenv::getenv("MODEL");
+        twn::Agent::Init(url, api_key, model);
+    } else {
+        logger::Log("llm", "using llama", __FILE__, __LINE__);
+        auto model_path = dotenv::getenv("MODEL_PATH");
+        llm::LLM_Llama::Init(model_path);
+        twn::Agent::Init();
+    }
 
     twn::rt::PARAM param;
     twn::MapManager map(-5, 5, -5, 5);

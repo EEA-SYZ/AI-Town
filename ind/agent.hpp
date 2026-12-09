@@ -12,6 +12,7 @@ namespace twn {
 
 class Agent : public Item {
 public:
+    static void Init();
     static void Init(std::string url, std::string api_key, std::string model);
 
     Agent() {}
@@ -25,6 +26,7 @@ public:
 
     ~Agent() = default;
 private:
+    static void _Init();
     static constexpr int OBSERVE_RADIUS = 4;
     static constexpr int HISTOTY_CAPACITY = 15;
     static constexpr int HISTOTY_SHRINK = 10;
@@ -51,39 +53,16 @@ inline std::string twn::Agent::summary_prompt_;
 inline llm::LLM twn::Agent::llm_;
 inline std::unordered_map<std::string, std::pair<int, int>> twn::Agent::dir_map_;
 
-inline void twn::Agent::Init(std::string url, std::string api_key, std::string model) {
-    std::ifstream prompt_file;
+inline void twn::Agent::Init()
+{
+    _Init();
+    llm_ = llm::LLM(true);
+}
 
-    sys_prompt_ = "";
-    prompt_file.open("./prompt/sys_prompt.txt");
-    if (!prompt_file.is_open()) {
-        logger::Err("Init", "prompt file not found", __FILE__, __LINE__);
-        exit(-1);
-    }
-    std::string str;
-    while (prompt_file >> str) {
-        sys_prompt_ += str;
-    }
-    prompt_file.close();
-
-    summary_prompt_ = "";
-    prompt_file.open("./prompt/summary_prompt.txt");
-    if (!prompt_file.is_open()) {
-        logger::Err("Init", "prompt file not found", __FILE__, __LINE__);
-        exit(-1);
-    }
-    while (prompt_file >> str) {
-        summary_prompt_ += str;
-    }
-    prompt_file.close();
-
+inline void twn::Agent::Init(std::string url, std::string api_key, std::string model)
+{
+    _Init();
     llm_ = llm::LLM(url, api_key, model);
-    dir_map_ = {
-        {"+x", {1, 0}},
-        {"-x", {-1, 0}},
-        {"+y", {0, 1}},
-        {"-y", {0, -1}}
-    };
 }
 
 inline std::string twn::Agent::GetDesc() const
@@ -112,6 +91,41 @@ inline void twn::Agent::Observe(int &timer, const rt::PARAM &param)
         logger::Err("Observe", "failed to observe", __FILE__, __LINE__);
         exit(-1);
     }
+}
+
+inline void twn::Agent::_Init()
+{
+    std::ifstream prompt_file;
+
+    sys_prompt_ = "";
+    prompt_file.open("./prompt/sys_prompt.txt");
+    if (!prompt_file.is_open()) {
+        logger::Err("Init", "prompt file not found", __FILE__, __LINE__);
+        exit(-1);
+    }
+    std::string str;
+    while (prompt_file >> str) {
+        sys_prompt_ += str;
+    }
+    prompt_file.close();
+
+    summary_prompt_ = "";
+    prompt_file.open("./prompt/summary_prompt.txt");
+    if (!prompt_file.is_open()) {
+        logger::Err("Init", "prompt file not found", __FILE__, __LINE__);
+        exit(-1);
+    }
+    while (prompt_file >> str) {
+        summary_prompt_ += str;
+    }
+    prompt_file.close();
+
+    dir_map_ = {
+        {"+x", {1, 0}},
+        {"-x", {-1, 0}},
+        {"+y", {0, 1}},
+        {"-y", {0, -1}}
+    };
 }
 
 inline void twn::Agent::UpdateMemory(const nlohmann::json &his)
